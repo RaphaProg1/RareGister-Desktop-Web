@@ -2,7 +2,7 @@
 //
 // Reads the publishable (anon) key and project URL from the environment —
 // never the service_role key. Desktop (Tauri) builds read .env via Vite
-// (import.meta.env), Node/Next server code reads process.env.
+// (import.meta.env), Next.js webpack replaces process.env.NEXT_PUBLIC_*.
 
 import { createClient } from '@supabase/supabase-js';
 import type { User } from '@supabase/supabase-js';
@@ -11,30 +11,31 @@ import type { Database } from '@raregister/shared/database';
 export type SupabaseClient = ReturnType<typeof createClient<Database>>;
 export type { Database, User };
 
-const DEFAULT_URL = 'https://ioaoecnutnaqzogmswen.supabase.co';
-// Public publishable key from the deployed Netlify site config — safe for
-// client-side use (it is the anon key, not service_role).
-const DEFAULT_KEY = 'sb_publishable_bqedGAVoqrtbBb9SiPHm0g_kEpOTnAp';
-
-interface ViteEnv {
-  env?: Record<string, string | undefined>;
-}
-
 function resolveCredentials() {
-  const viteEnv = ((import.meta as unknown) as ViteEnv).env ?? {};
-  const nodeEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+  // Access environment variables based on bundler type.
+  // Next.js webpack replaces process.env at build time for both server and client.
+  // Vite replaces import.meta.env at build time for Tauri desktop and web.
 
+  // Try process.env first (Next.js server/client, Node.js)
+  // Use globalThis for cross-platform compatibility
+  const nodeEnv = (typeof globalThis !== 'undefined' && 'process' in globalThis && (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env) || {};
+
+  // Then try import.meta.env (Vite/Tauri)
+  // Vite provides type definitions for import.meta.env when using VITE_ prefixed vars
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+  const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> })?.env ?? {};
+
+  // URL resolution: check all possible variable names
   const url =
-    nodeEnv?.SUPABASE_URL ||
-    viteEnv.VITE_SUPABASE_URL ||
-    viteEnv.NEXT_PUBLIC_SUPABASE_URL ||
-    DEFAULT_URL;
+    nodeEnv.SUPABASE_URL ||
+    nodeEnv.NEXT_PUBLIC_SUPABASE_URL ||
+    viteEnv.VITE_SUPABASE_URL;
 
+  // Key resolution: same naming convention as URL
   const key =
-    nodeEnv?.SUPABASE_PUBLISHABLE_KEY ||
-    viteEnv.VITE_SUPABASE_PUBLISHABLE_KEY ||
-    viteEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    DEFAULT_KEY;
+    nodeEnv.SUPABASE_PUBLISHABLE_KEY ||
+    nodeEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    viteEnv.VITE_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !key) {
     throw new Error('Supabase credentials missing: set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY');
