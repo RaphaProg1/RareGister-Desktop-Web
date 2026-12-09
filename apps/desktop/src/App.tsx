@@ -2,6 +2,8 @@
 import { useState } from "react";
 import "./App.css";
 import logo from "./assets/logo-png.png";
+import AuthScreen from "./AuthScreen";
+import { useAuth } from "./lib/auth";
 
 type Section = "feed" | "explore" | "messages" | "events" | "saved" | "profile";
 
@@ -46,8 +48,9 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
   );
 }
 
-function App() {
+function Shell() {
   const [active, setActive] = useState<Section>("feed");
+  const { profile, signOut } = useAuth();
   const current = titles[active];
 
   return (
@@ -78,9 +81,16 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="sidebar-divider" />
-          <button className={`nav-item ${active === "profile" ? "active" : ""}`} onClick={() => setActive("profile")}>
+          <button
+            className={`nav-item ${active === "profile" ? "active" : ""}`}
+            onClick={() => setActive("profile")}
+          >
             <Icon name="user" />
-            <span>Meu perfil</span>
+            <span className="nav-item-label">{profile?.display_name || profile?.username || "Meu perfil"}</span>
+          </button>
+          <button className="nav-item signout" onClick={() => void signOut()}>
+            <Icon name="arrow" />
+            <span>Sair</span>
           </button>
           <div className="sidebar-version">
             <span className="version-dot" />
@@ -182,6 +192,24 @@ function App() {
       </main>
     </div>
   );
+}
+
+function App() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="auth-screen">
+        <main className="auth-panel">
+          <div className="auth-boot">CARREGANDO SESSÃO</div>
+        </main>
+      </div>
+    );
+  }
+
+  if (user == null) return <AuthScreen />;
+
+  return <Shell />;
 }
 
 export default App;

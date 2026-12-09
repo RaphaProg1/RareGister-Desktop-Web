@@ -131,6 +131,15 @@ button { font: inherit; }
 
 .sidebar-divider { height: 1px; background: #1b2420; margin: 0 0 15px; }
 
+.nav-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-item.signout { color: #85918a; }
+.nav-item.signout:hover { color: #ff7a7a; }
+
 .sidebar-version {
   display: flex;
   align-items: center;
