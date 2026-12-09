@@ -11,34 +11,36 @@ import type { Database } from '@raregister/shared/database';
 export type SupabaseClient = ReturnType<typeof createClient<Database>>;
 export type { Database, User };
 
+// Vite-specific import.meta.env access (works when bundled with Vite)
+declare const importMeta: { env?: Record<string, string | undefined> } | undefined;
+
+// Node.js process object (available in both Node.js and via Vite's browserEnv)
+declare const process: {
+  env: { [key: string]: string | undefined };
+};
+
 function resolveCredentials() {
   // Access environment variables based on bundler type.
   // Next.js webpack replaces process.env at build time for both server and client.
   // Vite replaces import.meta.env at build time for Tauri desktop and web.
 
-  // Try process.env first (Next.js server/client, Node.js)
-  // Use globalThis for cross-platform compatibility
-  const nodeEnv = (typeof globalThis !== 'undefined' && 'process' in globalThis && (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env) || {};
-
-  // Then try import.meta.env (Vite/Tauri)
-  // Vite provides type definitions for import.meta.env when using VITE_ prefixed vars
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-  const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> })?.env ?? {};
-
-  // URL resolution: check all possible variable names
+  // Next.js: process.env.NEXT_PUBLIC_* gets statically replaced by webpack during build.
+  // In Node.js server context, process.env.NEXT_PUBLIC_* is also available.
+  // Vite: import.meta.env.VITE_* gets statically replaced during build.
   const url =
-    nodeEnv.SUPABASE_URL ||
-    nodeEnv.NEXT_PUBLIC_SUPABASE_URL ||
-    viteEnv.VITE_SUPABASE_URL;
+    // Next.js server context
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    // Vite context - access via declared importMeta
+    importMeta?.env?.VITE_SUPABASE_URL;
 
-  // Key resolution: same naming convention as URL
   const key =
-    nodeEnv.SUPABASE_PUBLISHABLE_KEY ||
-    nodeEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    viteEnv.VITE_SUPABASE_PUBLISHABLE_KEY;
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    importMeta?.env?.VITE_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !key) {
-    throw new Error('Supabase credentials missing: set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY');
+    throw new Error('Supabase credentials missing');
   }
   return { url, key };
 }

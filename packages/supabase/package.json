@@ -1,1 +1,19 @@
-{"name":"@raregister/supabase","version":"1.0.0","private":true,"type":"module","exports":{".":"./src/client.ts","./client":"./src/client.ts","./auth":"./src/auth.ts"},"dependencies":{"@raregister/shared":"workspace:*","@supabase/supabase-js":"^2.120.0"},"devDependencies":{"@types/node":"^20"}}
+{
+  "name": "@raregister/supabase",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/client.ts",
+    "./client": "./src/client.ts",
+    "./auth": "./src/auth.ts",
+    "./feed": "./src/feed.ts"
+  },
+  "dependencies": {
+    "@raregister/shared": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20"
+  }
+}
