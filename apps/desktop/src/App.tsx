@@ -4,6 +4,13 @@ import "./App.css";
 import logo from "./assets/logo-png.png";
 import AuthScreen from "./AuthScreen";
 import { useAuth } from "./lib/auth";
+import { useFeed } from "./lib/feed";
+import PostCard from "./components/PostCard";
+import ExploreSection from "./components/sections/explore";
+import EventsSection from "./components/sections/events";
+import SavedSection from "./components/sections/saved";
+import MessagesSection from "./components/sections/messages";
+import ProfileSection from "./components/sections/profile";
 
 type Section = "feed" | "explore" | "messages" | "events" | "saved" | "profile";
 
@@ -23,6 +30,18 @@ const titles: Record<Section, { title: string; subtitle: string }> = {
   saved: { title: "Salvos", subtitle: "O que você decidiu guardar." },
   profile: { title: "Meu perfil", subtitle: "Sua identidade na comunidade." },
 };
+
+function profilesSectionIcon(section: Section | string) {
+  const profilesIcons: Record<Section, string> = {
+    feed: "grid",
+    explore: "compass",
+    messages: "message",
+    events: "calendar",
+    saved: "bookmark",
+    profile: "user",
+  };
+  return profilesIcons[section as Section] ?? "grid";
+}
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
   const paths: Record<string, React.ReactNode> = {
@@ -49,9 +68,10 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
 }
 
 function Shell() {
-  const [active, setActive] = useState<Section>("feed");
-  const { profile, signOut } = useAuth();
-  const current = titles[active];
+  const [active, setActive] = useState<string>("feed");
+  const { profile, user, signOut } = useAuth();
+  const { posts, isLoading, isError, hasMore, likePost, savePost, loadMore, refresh, busyPostIds } = useFeed(user?.id ?? null);
+  const current = titles[active as Section] ?? { title: String(active), subtitle: "" };
 
   return (
     <div className="app-shell">
@@ -137,20 +157,59 @@ function Shell() {
                   <span className="section-count">FEED</span>
                 </div>
 
-                <div className="empty-feed">
-                  <div className="empty-graphic">
-                    <div className="empty-ring ring-one" />
-                    <div className="empty-ring ring-two" />
-                    <div className="empty-icon"><Icon name="car" size={32} /></div>
-                    <span className="graphic-cross cross-one">+</span>
-                    <span className="graphic-cross cross-two">+</span>
+                {isLoading ? (
+                  <div className="empty-feed">
+                    <div className="empty-graphic">
+                      <div className="empty-ring ring-one" />
+                      <div className="empty-ring ring-two" />
+                      <div className="empty-icon"><Icon name="car" size={32} /></div>
+                      <span className="graphic-cross cross-one">+</span>
+                      <span className="graphic-cross cross-two">+</span>
+                    </div>
+                    <span className="empty-label">CARREGANDO</span>
+                    <h3>Carregando publicações...</h3>
                   </div>
-                  <span className="empty-label">SEU PRÓXIMO DESTINO</span>
-                  <h3>A estrada começa aqui.</h3>
-                  <p>As publicações da comunidade aparecerão neste espaço quando sua conta estiver conectada.</p>
-                  <div className="empty-line"><span /></div>
-                  <span className="empty-footnote">AGUARDANDO CONEXÃO COM A COMUNIDADE</span>
-                </div>
+                ) : isError ? (
+                  <div className="empty-feed">
+                    <div className="empty-graphic">
+                      <div className="empty-icon"><Icon name="car" size={32} /></div>
+                    </div>
+                    <span className="empty-label">ERRO</span>
+                    <h3>Não foi possível carregar o feed</h3>
+                    <p>Tente novamente mais tarde.</p>
+                    <button className="back-button" onClick={refresh}>Tentar novamente</button>
+                  </div>
+                ) : posts.length === 0 ? (
+                  <div className="empty-feed">
+                    <div className="empty-graphic">
+                      <div className="empty-ring ring-one" />
+                      <div className="empty-ring ring-two" />
+                      <div className="empty-icon"><Icon name="car" size={32} /></div>
+                      <span className="graphic-cross cross-one">+</span>
+                      <span className="graphic-cross cross-two">+</span>
+                    </div>
+                    <span className="empty-label">SEU PRÓXIMO DESTINO</span>
+                    <h3>A estrada começa aqui.</h3>
+                    <p>Sem publicações ainda. Publicações novas aparecerão aqui.</p>
+                  </div>
+                ) : (
+                  <div className="posts-feed">
+                    {posts.map((post) => (
+                      <PostCard
+                        key={post.id}
+                        post={post}
+                        busy={busyPostIds.includes(post.id)}
+                        onLike={() => likePost(post)}
+                        onSave={() => savePost(post)}
+                      />
+                    ))}
+                    {hasMore && (
+                      <button className="load-more" onClick={loadMore}>
+                        Carregar mais
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <aside className="feed-side">
@@ -174,9 +233,19 @@ function Shell() {
                 </div>
               </aside>
             </section>
+          ) : active === "explore" ? (
+            <ExploreSection userId={user?.id ?? null} />
+          ) : active === "events" ? (
+            <EventsSection />
+          ) : active === "saved" ? (
+            <SavedSection userId={user?.id ?? null} />
+          ) : active === "messages" ? (
+            <MessagesSection />
+          ) : active === "profile" ? (
+            <ProfileSection />
           ) : (
             <section className="empty-section">
-              <div className="empty-icon secondary"><Icon name={navigation.find((item) => item.id === active)?.icon ?? "user"} size={30} /></div>
+              <div className="empty-icon secondary"><Icon name={profilesSectionIcon(active)} size={30} /></div>
               <span className="empty-label">RAREGISTER / {active.toUpperCase()}</span>
               <h2>Esta área está sendo preparada.</h2>
               <p>Esta seção ainda não foi implementada. Nenhum conteúdo fictício será exibido aqui.</p>

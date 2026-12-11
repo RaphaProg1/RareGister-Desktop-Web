@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { useFeed } from "@/lib/feed";
+import PostCard from "@/components/PostCard";
+import ExploreSection from "@/components/sections/explore";
+import MessagesSection from "@/components/sections/messages";
+import EventsSection from "@/components/sections/events";
+import SavedSection from "@/components/sections/saved";
+import ProfileSection from "@/components/sections/profile";
 
 type Section = "feed" | "explore" | "messages" | "events" | "saved" | "profile";
 
@@ -95,7 +102,8 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
 
 export default function Shell() {
   const [active, setActive] = useState<Section>("feed");
-  const { profile, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
+  const feed = useFeed(user?.id ?? null);
   const current = titles[active];
 
   return (
@@ -227,33 +235,76 @@ export default function Shell() {
                   </span>
                 </div>
 
-                <div className="min-h-[440px] p-[44px_35px] flex flex-col items-center justify-center text-center rounded-[12px] border border-[#1c2921] bg-[radial-gradient(ellipse_at_50%_42%,#102018_0%,#0b100d_48%,#0a0e0c_100%)] overflow-hidden">
-                  <div className="relative w-[130px] h-[130px] grid place-items-center mb-[27px]">
-                    <div className="absolute inset-1 rounded-full border border-[#39ff8824]" />
-                    <div className="absolute inset-[18px] rounded-full border border-dashed border-[#39ff8830]" />
-                    <div className="w-[63px] h-[63px] grid place-items-center rounded-[19px] text-[#39ff88] border border-[#39ff8850] bg-[#12251a] shadow-[0_0_35px_#39ff8817]">
+                {feed.isLoading ? (
+                  <div className="min-h-[440px] p-[44px_35px] flex flex-col items-center justify-center text-center rounded-[12px] border border-[#1c2921] bg-[#0d130f] overflow-hidden">
+                    <div className="w-[63px] h-[63px] grid place-items-center rounded-[19px] text-[#39ff88] border border-[#39ff8850] bg-[#12251a] shadow-[0_0_35px_#39ff8817] mb-[23px]">
                       <Icon name="car" size={32} />
                     </div>
-                    <span className="absolute top-0 right-2 text-[#39ff88] text-[14px] font-mono">+</span>
-                    <span className="absolute bottom-[7px] left-[5px] text-[#39ff88] text-[14px] font-mono">+</span>
+                    <span className="text-[9px] font-mono tracking-[1.5px] text-[#39ff88]">
+                      CARREGANDO FEED
+                    </span>
+                    <p className="mt-2.5 text-[12px] text-[#87948b]">
+                      Buscando as publicações da comunidade.
+                    </p>
                   </div>
-                  <span className="text-[9px] font-mono tracking-[1.5px] text-[#39ff88]">
-                    SEU PRÓXIMO DESTINO
-                  </span>
-                  <h3 className="mt-3 mb-2 text-[23px] tracking-[-0.7px] text-[#f0f5f1]">
-                    A estrada começa aqui.
-                  </h3>
-                  <p className="max-w-[350px] text-[12px] leading-relaxed text-[#87948b]">
-                    As publicações da comunidade aparecerão neste espaço quando sua conta estiver
-                    conectada.
-                  </p>
-                  <div className="w-[100px] h-px my-[27px] bg-[#25372b]">
-                    <span className="block w-7 h-px mx-auto bg-[#39ff88]" />
+                ) : feed.isError ? (
+                  <div className="min-h-[440px] p-[44px_35px] flex flex-col items-center justify-center text-center rounded-[12px] border border-[#1c2921] bg-[#0d130f] overflow-hidden">
+                    <span className="text-[9px] font-mono tracking-[1.5px] text-[#ff7a7a]">
+                      ERRO DE CONEXÃO
+                    </span>
+                    <h3 className="mt-3 mb-2 text-[23px] tracking-[-0.7px] text-[#f0f5f1]">
+                      Não foi possível carregar o feed.
+                    </h3>
+                    <button
+                      className="flex items-center gap-2.5 mt-4 px-4 py-[11px] rounded-[7px] border border-[#294333] bg-[#102017] text-[#39ff88] text-[11px] cursor-pointer hover:bg-[#173323] transition-colors"
+                      onClick={() => feed.refresh()}
+                    >
+                      Tentar novamente
+                      <Icon name="arrow" size={15} />
+                    </button>
                   </div>
-                  <span className="text-[8px] font-mono tracking-[1.2px] text-[#536157]">
-                    AGUARDANDO CONEXÃO COM A COMUNIDADE
-                  </span>
-                </div>
+                ) : feed.posts.length === 0 ? (
+                  <div className="min-h-[440px] p-[44px_35px] flex flex-col items-center justify-center text-center rounded-[12px] border border-[#1c2921] bg-[#0d130f] overflow-hidden">
+                    <div className="relative w-[130px] h-[130px] grid place-items-center mb-[27px]">
+                      <div className="absolute inset-1 rounded-full border border-[#39ff8824]" />
+                      <div className="absolute inset-[18px] rounded-full border border-dashed border-[#39ff8830]" />
+                      <div className="w-[63px] h-[63px] grid place-items-center rounded-[19px] text-[#39ff88] border border-[#39ff8850] bg-[#12251a] shadow-[0_0_35px_#39ff8817]">
+                        <Icon name="car" size={32} />
+                      </div>
+                    </div>
+                    <h3 className="text-[23px] tracking-[-0.7px] text-[#f0f5f1]">
+                      Nada por aqui ainda
+                    </h3>
+                    <p className="mt-2 max-w-[350px] text-[12px] leading-relaxed text-[#87948b]">
+                      Quando usuários publicarem carros, eles aparecerão aqui.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-col gap-[17px]">
+                      {feed.posts.map((post) => (
+                        <PostCard
+                          key={post.id}
+                          post={post}
+                          busy={feed.busyPostIds.includes(post.id)}
+                          onLike={() => feed.likePost(post)}
+                          onSave={() => feed.savePost(post)}
+                        />
+                      ))}
+                    </div>
+                    {feed.hasMore ? (
+                      <div className="flex justify-center mt-[22px]">
+                        <button
+                          className="flex items-center gap-2.5 px-4 py-[11px] rounded-[7px] border border-[#294333] bg-[#102017] text-[#39ff88] text-[11px] cursor-pointer hover:bg-[#173323] transition-colors"
+                          onClick={() => feed.loadMore()}
+                        >
+                          CARREGAR MAIS
+                          <Icon name="arrow" size={15} />
+                        </button>
+                      </div>
+                    ) : null}
+                  </>
+                )}
               </div>
 
               <aside className="flex flex-col gap-[17px] xl:grid xl:grid-cols-2">
@@ -280,49 +331,18 @@ export default function Shell() {
                     <Icon name="arrow" size={14} />
                   </div>
                 </div>
-
-                <div className="p-[21px] rounded-[10px] border border-[#1c2921] bg-[#0d130f]">
-                  <span className="text-[9px] font-mono tracking-[1.5px] text-[#738178]">
-                    PLATAFORMA
-                  </span>
-                  <div className="flex items-center gap-2.5 mt-4 mb-2.5 text-[12px] font-semibold text-[#f0f5f1]">
-                    <span className="w-[7px] h-[7px] rounded-full bg-[#39ff88] shadow-[0_0_10px_#39ff8870]" />
-                    Interface inicial
-                  </div>
-                  <p className="text-[10px] leading-relaxed text-[#849188]">
-                    O aplicativo está em fase de construção. As funções serão habilitadas conforme
-                    forem implementadas.
-                  </p>
-                </div>
               </aside>
             </section>
+          ) : active === "explore" ? (
+            <ExploreSection userId={user?.id ?? null} />
+          ) : active === "messages" ? (
+            <MessagesSection />
+          ) : active === "events" ? (
+            <EventsSection />
+          ) : active === "saved" ? (
+            <SavedSection userId={user?.id ?? null} />
           ) : (
-            <section className="min-h-[490px] flex flex-col items-center justify-center text-center">
-              <div className="w-[63px] h-[63px] grid place-items-center rounded-[19px] text-[#39ff88] border border-[#39ff8850] bg-[#12251a] shadow-[0_0_35px_#39ff8817] mb-[23px]">
-                <Icon
-                  name={
-                    navigation.find((item) => item.id === active)?.icon ?? "user"
-                  }
-                  size={30}
-                />
-              </div>
-              <span className="text-[9px] font-mono tracking-[1.5px] text-[#39ff88]">
-                RAREGISTER / {active.toUpperCase()}
-              </span>
-              <h2 className="mt-4 mb-2 text-[23px] tracking-[-0.7px] text-[#f0f5f1]">
-                Esta área está sendo preparada.
-              </h2>
-              <p className="max-w-[380px] text-[12px] leading-relaxed text-[#87948b]">
-                Esta seção ainda não foi implementada. Nenhum conteúdo fictício será exibido aqui.
-              </p>
-              <button
-                className="flex items-center gap-2.5 mt-5 px-4 py-[11px] rounded-[7px] border border-[#294333] bg-[#102017] text-[#39ff88] text-[11px] cursor-pointer hover:bg-[#173323] transition-colors"
-                onClick={() => setActive("feed")}
-              >
-                Voltar ao feed
-                <Icon name="arrow" size={15} />
-              </button>
-            </section>
+            <ProfileSection />
           )}
         </div>
 
